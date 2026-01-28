@@ -1,0 +1,48 @@
+# Project Instructions for Claude
+
+## TypeScript: Always Use Effect
+
+**ALL TypeScript code in this project MUST use the Effect library.** This is a strict requirement, not a suggestion.
+
+### Mandatory Patterns
+
+1. **No raw Promises or async/await** - Use `Effect.tryPromise`, `Effect.promise`, or `Effect.gen`
+2. **No try/catch** - Use `Effect.try`, typed errors with `Data.TaggedError`, and `Effect.catchTag`
+3. **No throwing errors** - Use `Effect.fail` for expected errors, `Effect.die` only for defects
+4. **No zod/yup/joi** - Use `Schema` from Effect for all validation
+5. **No manual dependency passing** - Use `Context.Tag`, `Layer`, and `Effect.provide`
+6. **No raw mutable state** - Use `Ref` for mutable state
+7. **No setTimeout/setInterval** - Use `Effect.sleep`, `Schedule`, and `Effect.repeat`
+
+### Code Style
+```typescript
+// ❌ WRONG - Traditional TypeScript
+async function getUser(id: string): Promise<User> {
+  try {
+    const response = await fetch(`/api/users/${id}`)
+    if (!response.ok) throw new Error("Not found")
+    return response.json()
+  } catch (e) {
+    throw new Error("Failed to fetch user")
+  }
+}
+
+// ✅ CORRECT - Effect TypeScript
+const getUser = (id: string): Effect.Effect<User, UserError, HttpClient> =>
+  Effect.gen(function* () {
+    const http = yield* HttpClient
+    const response = yield* http.get(`/api/users/${id}`)
+    const user = yield* Schema.decodeUnknown(User)(response)
+    return user
+  })
+```
+
+### Required Imports
+```typescript
+import { Effect, Context, Layer, Schema, Data, pipe } from "effect"
+import { Option, Either } from "effect"
+```
+
+## Reference
+
+Refer to the `effect-ts` skill for detailed patterns and examples.
